@@ -205,6 +205,14 @@
                 </p>
             </a>
             <ul class="nav nav-treeview" style="margin-left: 12px;">
+                @if (Auth::user()->hasRole('admin'))
+                    <li class="nav-item">
+                        <a href="{{ route('admin.users.index') }}" class="nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+                            <i class="bi bi-person-gear"></i>
+                            <p>Пользователи и роли</p>
+                        </a>
+                    </li>
+                @endif
                 <li class="nav-item">
                     <a href="{{route('synchronize_dit')}}" class="nav-link">
                         <i class="bi bi-arrow-repeat"></i>

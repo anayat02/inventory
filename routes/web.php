@@ -16,6 +16,13 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::get('/authenticateViaToken', [LoginController::class, 'authenticateViaToken'])->name('authenticateViaToken');
 Route::get('/saveToken', [LoginController::class, 'saveToken'])->name('saveToken');
 
+Route::middleware(['auth', 'role:admin'])->prefix('admin/users')->name('admin.users.')->group(function () {
+    Route::get('/', [UserController::class, 'index'])->name('index');
+    Route::post('/import', [UserController::class, 'import'])->name('import');
+    Route::get('/{user}/roles', [UserController::class, 'edit'])->name('edit');
+    Route::put('/{user}/roles', [UserController::class, 'update'])->name('update');
+});
+
 //Типа роли так организовал(эти ссылки открываются только разрешенным пользователям)
 Route::middleware(['role:admin'])->group(function () {
     Route::get('list_name', [CategoryController::class, 'CategoryList'])->name('category');

@@ -47,4 +47,7 @@ class User extends Authenticatable
     ];*/
 
     protected $primaryKey = 'TutorID';
+
+    // TutorID comes from Platonus. The auto-incrementing column is the separate id.
+    public $incrementing = false;
 }
