@@ -76,7 +76,7 @@ class AllDatabaseController extends Controller
     public function all(Request $request)
     {
         $user = Auth::user();
-        $isAdmin = $user && $user->hasAnyRole(['admin', 'super-admin']);
+        $isAdmin = $user && $user->can('access.inventory.all');
 
         $query = in_product_lists::with(['characteristics' => function ($query) {
             $query->with('characteristic')->where('current_status', '0');
@@ -118,7 +118,7 @@ class AllDatabaseController extends Controller
     public function filter(Request $request)
     {
         $user = Auth::user();
-        $isAdmin = $user && $user->hasAnyRole(['admin', 'super-admin']);
+        $isAdmin = $user && $user->can('access.inventory.all');
 
         $query = in_product_lists::with(['characteristics' => function ($query) {
             $query->with('characteristic')->where('current_status', '0');
@@ -160,7 +160,7 @@ class AllDatabaseController extends Controller
     public function noSorted(Request $request)
     {
         $user = Auth::user();
-        $isAdmin = $user && $user->hasAnyRole(['admin', 'super-admin']);
+        $isAdmin = $user && $user->can('access.inventory.all');
 
         $query = in_product_lists::with(['characteristics' => function ($query) {
             $query->with('characteristic')->where('current_status', '0');
@@ -204,7 +204,7 @@ class AllDatabaseController extends Controller
     public function noNumber(Request $request)
     {
         $user = Auth::user();
-        $isAdmin = $user && $user->hasAnyRole(['admin', 'super-admin']);
+        $isAdmin = $user && $user->can('access.inventory.all');
 
         $query = in_product_lists::with(['characteristics' => function ($query) {
             $query->with('characteristic')->where('current_status', '0');
@@ -244,7 +244,7 @@ class AllDatabaseController extends Controller
     public function export()
     {
         $user = Auth::user();
-        $isAdmin = $user && $user->hasAnyRole(['admin', 'super-admin']);
+        $isAdmin = $user && $user->can('access.inventory.all');
 
         $query = in_product_lists::with(['characteristics' => function ($query) {
             $query->with('characteristic')->where('current_status', '0');

@@ -34,7 +34,7 @@
                 @if ($isSelf)
                     <p class="text-muted mt-3">Роль admin у своего аккаунта снять нельзя.</p>
                 @endif
-                <p class="text-muted">При входе обычным пользователям автоматически добавляется роль user.</p>
+                <p class="text-muted">Роли суммируют доступы. Для ограниченного доступа снимите user и выберите нужную роль. Если ролей нет, при входе будет назначена user.</p>
                 <button type="submit" class="btn btn-primary">Сохранить роли</button>
                 <a href="{{ route('admin.users.index') }}" class="btn btn-secondary">Назад</a>
             </form>

@@ -68,7 +68,7 @@
                             @endif
                         </div>
                         <div class="col">
-                            @if($hasPendingTransmissions)
+                            @if($hasPendingTransmissions && Auth::user()->can('access.inventory.transfer'))
                                 <div class="text-center mt-4">
                                     <button id="openTransmissionsBtn" class="btn btn-success btn-lg">
                                         <i class="bi bi-box-seam me-2"></i> У вас есть заявки на приём ОС
@@ -88,7 +88,7 @@
                     <i class="bi bi-shield-check mr-1"></i> Сегодняшние занятия и контроль сохранности аудиторий
                 </h3>
                 <div class="card-tools">
-                    @if(Auth::user()->hasAnyRole(['admin', 'super-admin']))
+                    @if(Auth::user()->can('access.classroom.history'))
                         <a href="{{ route('classroom_checks.admin_history') }}" class="btn btn-tool btn-sm" title="Журнал проверок">
                             <i class="bi bi-journal-text"></i> Журнал проверок
                         </a>
@@ -153,7 +153,7 @@
                                                 @if($slot->entrance_check && $slot->entrance_check->status == 'discrepancy')
                                                     <small class="text-danger d-block mt-1">Есть замечания</small>
                                                 @endif
-                                            @elseif($slot->can_check_entrance)
+                                            @elseif($slot->can_check_entrance && Auth::user()->can('access.classroom.check'))
                                                 <a href="{{ route('classroom_checks.form', ['auditoryID' => $slot->auditoryID, 'checkType' => 'entrance', 'start' => $slot->start, 'finish' => $slot->finish]) }}"
                                                    class="btn btn-sm btn-primary btn-block">
                                                     <i class="bi bi-box-arrow-in-right mr-1"></i> Вход
@@ -175,7 +175,7 @@
                                                 @if($slot->exit_check && $slot->exit_check->status == 'discrepancy')
                                                     <small class="text-danger d-block mt-1">Есть замечания</small>
                                                 @endif
-                                            @elseif($slot->can_check_exit)
+                                            @elseif($slot->can_check_exit && Auth::user()->can('access.classroom.check'))
                                                 <a href="{{ route('classroom_checks.form', ['auditoryID' => $slot->auditoryID, 'checkType' => 'exit', 'start' => $slot->start, 'finish' => $slot->finish]) }}"
                                                    class="btn btn-sm btn-warning btn-block">
                                                     <i class="bi bi-box-arrow-right mr-1"></i> Выход
@@ -207,7 +207,9 @@
             </div>
             <!-- /.card-header -->
             <div class="card-body">
-                @if($inventory->isEmpty())
+                @if (!Auth::user()->can('access.inventory.transfer'))
+                    <p class="text-muted">Передача ОС недоступна для вашей роли.</p>
+                @elseif($inventory->isEmpty())
                     <p class="text-center text-muted">Нет закрелённых за вами основных средств.</p>
                 @else
                     <form action="{{ route('store_trans') }}" method="POST">

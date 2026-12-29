@@ -4,6 +4,9 @@
     <div class="card">
         <div class="card-header">
             <h3 class="card-title">Пользователи и роли</h3>
+            <div class="card-tools">
+                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.roles.index') }}">Роли и доступы</a>
+            </div>
         </div>
         <div class="card-body">
             <form method="GET" action="{{ route('admin.users.index') }}" class="form-inline mb-3">

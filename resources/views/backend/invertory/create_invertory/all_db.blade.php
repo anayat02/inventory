@@ -3,6 +3,7 @@
 
     <div class="row">
         <div class="col-md-12">
+            @can('access.inventory.import')
             <!-- 1. Секция Импорта -->
             <div class="card card-cyan collapsed-card">
                 <div class="card-header">
@@ -25,6 +26,7 @@
                 </div>
             </div>
 
+            @endcan
             <!-- 2. Секция Фильтрации (между импортом и списком наименований) -->
             <div class="card card-success">
                 <div class="card-header">
@@ -98,7 +100,7 @@
                                     </select>
                                 </div>
                             </div>
-                            @if(Auth::user()->hasAnyRole(['admin', 'super-admin']))
+                            @if(Auth::user()->can('access.inventory.all'))
                                 <div class="col-md-3">
                                     <div class="form-group">
                                         <label for="tutorID">Ответственное лицо:</label>
@@ -134,8 +136,7 @@
                 <div class="card-body">
                     <table id="example2" class="table table-bordered table-striped" style="font-size: 13px !important">
                         @php
-                            $adminTutorID = [646, 359];
-                            $isAdminUser = Auth::user()->hasAnyRole(['admin', 'super-admin']) || in_array(Auth::user()->TutorID, $adminTutorID);
+                            $isAdminUser = Auth::user()->can('access.inventory.approve');
                         @endphp
                         <thead>
                         <tr>
@@ -194,7 +195,11 @@
                                     </td>
                                     <td align="center">
                                         <br>
-                                        <a href="{{route('editAll', $item->id_product)}}" class="btn-sm btn-danger">Редактировать</a>
+                                        @can('access.inventory.edit')
+                                            @if (Auth::user()->can('access.inventory.all') || (string) $item->TutorID === (string) Auth::user()->TutorID)
+                                                <a href="{{route('editAll', $item->id_product)}}" class="btn-sm btn-danger">Редактировать</a>
+                                            @endif
+                                        @endcan
                                     </td>
                                     <td>
                                         @if($item->verification_status == 1)

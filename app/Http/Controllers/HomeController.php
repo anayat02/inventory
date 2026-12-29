@@ -110,6 +110,11 @@ class HomeController extends Controller
 
     public function accept(Request $request)
     {
+        $request->validate([
+            'id_products' => 'required|array|min:1',
+            'id_products.*' => 'integer|distinct',
+            'senderTutorID' => 'required|integer',
+        ]);
         $currentTutorID = Auth::user()->TutorID;
         $idProducts = $request->input('id_products', []);
         $senderTutorID = $request->input('senderTutorID');
@@ -127,6 +132,8 @@ class HomeController extends Controller
                 ->where('status', 1)
                 ->pluck('id_product')
                 ->toArray();
+
+            abort_if(array_diff($idProducts, $allTransmitted), 403);
 
             //ПРИНЯТЫЕ ОС
             DB::table('transmissions')

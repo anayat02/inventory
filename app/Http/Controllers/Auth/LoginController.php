@@ -57,14 +57,8 @@ class LoginController extends Controller
                     ]
                 );
 
-                if ($user->TutorID == 646) {
-                    if (!$user->hasRole('admin')) {
-                        $user->assignRole('admin');
-                    }
-                } else {
-                    if (!$user->hasRole('user')) {
-                        $user->assignRole('user');
-                    }
+                if (!$user->roles()->exists()) {
+                    $user->assignRole('user');
                 }
 
                 Auth::login($user);
@@ -150,14 +144,8 @@ class LoginController extends Controller
                         ]
                     );
 
-                    if ($user->TutorID == 646) {
-                        if (!$user->hasRole('admin')) {
-                            $user->assignRole('admin');
-                        }
-                    } else {
-                        if (!$user->hasRole('user')) {
-                            $user->assignRole('user');
-                        }
+                    if (!$user->roles()->exists()) {
+                        $user->assignRole('user');
                     }
 
                     Auth::login($user);

@@ -171,7 +171,7 @@ class ClassroomCheckController extends Controller
 
         $todayStr = $date->format('Y-m-d');
         $now = Carbon::now();
-        $isAdmin = Auth::check() && Auth::user()->hasAnyRole(['admin', 'super-admin']);
+        $isAdmin = Auth::check() && Auth::user()->can('access.classroom.override');
 
         foreach ($schedule as $slot) {
             $startTime = Carbon::parse($todayStr . ' ' . $slot->start);
@@ -451,9 +451,7 @@ class ClassroomCheckController extends Controller
      */
     public function adminHistory(Request $request)
     {
-        if (!Auth::user()->hasAnyRole(['admin', 'super-admin'])) {
-            abort(403, 'Доступ разрешен только администраторам.');
-        }
+        abort_unless(Auth::user()->can('access.classroom.history'), 403);
 
         $query = ClassroomCheck::with(['items.product'])
             ->orderBy('id', 'desc');

@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\backend\{TeacherController, ResponsibleController, StudentController, ForQrCodeController, ToPdfController, WriteOffController, ImportController,CategoryController, UserController,SynchronizeController, DitInvertoryController,DahrInvertoryController,MoveAndChangeController, AllDatabaseController, PropertiesController};
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\backend\RoleController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/transmissions/confirm', [HomeController::class, 'showConfirmPage'])->name('transmissions.confirm');
@@ -23,26 +24,34 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin/users')->name('admin.us
     Route::put('/{user}/roles', [UserController::class, 'update'])->name('update');
 });
 
+Route::middleware(['auth', 'role:admin'])->prefix('admin/roles')->name('admin.roles.')->group(function () {
+    Route::get('/', [RoleController::class, 'index'])->name('index');
+    Route::get('/create', [RoleController::class, 'create'])->name('create');
+    Route::post('/', [RoleController::class, 'store'])->name('store');
+    Route::get('/{role}/edit', [RoleController::class, 'edit'])->name('edit');
+    Route::put('/{role}', [RoleController::class, 'update'])->name('update');
+});
+
 //Типа роли так организовал(эти ссылки открываются только разрешенным пользователям)
-Route::middleware(['role:admin'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('list_name', [CategoryController::class, 'CategoryList'])->name('category');
     Route::get('/add_name', [CategoryController::class, 'CategoryAdd'])->name('categoryadd');
     Route::post('/insert_name', [CategoryController::class, 'CategoryInsert'])->name('categoryinsert');
     Route::get('/edit_name/{id}', [CategoryController::class, 'EditCategory'])->name('EditCategory');
     Route::post('/update_name/{id}', [CategoryController::class, 'UpdateCategory'])->name('UpdateCategory');
-    Route::get('/delete_name/{id}', [CategoryController::class, 'DeleteCategory'])->name('DeleteCategory');
+    Route::delete('/delete_name/{id}', [CategoryController::class, 'DeleteCategory'])->name('DeleteCategory');
 
     Route::get('list_properties', [PropertiesController::class, 'ProperityList'])->name('properties');
     Route::get('/add_properties', [PropertiesController::class, 'ProperityAdd'])->name('propertiesadd');
     Route::post('/insert_properties', [PropertiesController::class, 'ProperityInsert'])->name('propertiesinsert');
     Route::get('/edit_properties/{id}', [PropertiesController::class, 'EditProperity'])->name('EditProperity');
     Route::post('/update_properties/{id}', [PropertiesController::class, 'UpdateProperity'])->name('UpdateProperity');
-    Route::get('/delete_properties/{id}', [PropertiesController::class, 'DeleteProperity'])->name('DeleteProperity');
+    Route::delete('/delete_properties/{id}', [PropertiesController::class, 'DeleteProperity'])->name('DeleteProperity');
 
     Route::get('/write_off', [WriteOffController::class,'write_off'])->name('write_off');
     Route::post('/write_off_save', [WriteOffController::class,'write_off_save'])->name('write_off_save');
     Route::get('/write_off_list', [WriteOffController::class,'write_off_list'])->name('write_off_list');
-    Route::get('/doc_view/{id}', [WriteOffController::class,'doc_view'])->name('doc_view');
+    Route::get('/write_off/doc_view/{id}', [WriteOffController::class,'doc_view'])->name('doc_view');
 
     Route::get('/export', [AllDatabaseController::class,'export'])->name('export');
     Route::get('/for_qr_inv', [ForQrCodeController::class,'for_qr_list_inv'])->name('for_qr_list_inv');
@@ -125,3 +134,20 @@ Route::get('/student/act/{id}', [StudentController::class,'act'])->name('act');
 Route::middleware([])->group(function () {
     Route::get('/qr_scan_list/{id_product}', [ForQrCodeController::class,'qr_scan_list'])->name('qr_scan_list');
 });
+
+// Apply the same permissions to page routes and their related actions.
+$routePermissions = [];
+foreach (config('role_access.permissions') as $permission => $definition) {
+    foreach ($definition['routes'] as $name) {
+        $routePermissions[$name] = $permission;
+    }
+}
+
+foreach (Route::getRoutes() as $route) {
+    $name = $route->getName();
+    if (isset($routePermissions[$name])) {
+        $route->middleware(['auth', 'can:' . $routePermissions[$name]]);
+    } elseif (isset(config('role_access.shared_routes')[$name])) {
+        $route->middleware(['auth', 'permission:' . implode('|', config('role_access.shared_routes')[$name])]);
+    }
+}

@@ -23,8 +23,14 @@
                                         <td>{{ $row->id_name }}</td>
                                         <td>{{ $row->name_product }}</td>
                                         <td>
-                                            <a href="{{ route('EditCategory', $row->id_name) }}" class="btn btn-sm btn-info">Редактировать</a>
-                                            <a href="{{ route('DeleteCategory', $row->id_name) }}" class="btn btn-sm btn-danger" id="delete" class="middle-align">Удалить</a>
+                                            @can('access.settings.categories_manage')
+                                                <a href="{{ route('EditCategory', $row->id_name) }}" class="btn btn-sm btn-info">Редактировать</a>
+                                                <form action="{{ route('DeleteCategory', $row->id_name) }}" method="POST" class="d-inline" onsubmit="return confirm('Удалить наименование?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
+                                                </form>
+                                            @endcan
                                         </td>
                                     </tr>
                                 @endforeach

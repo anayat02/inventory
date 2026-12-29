@@ -29,6 +29,19 @@ class MoveAndChangeController extends Controller
         $this->middleware('auth');
     }
 
+    private function authorizeItemEdit($id): void
+    {
+        $user = Auth::user();
+        if ($user->can('access.inventory.all')) {
+            return;
+        }
+
+        abort_unless(
+            in_product_lists::where('id_product', $id)->where('TutorID', $user->TutorID)->exists(),
+            403
+        );
+    }
+
     public function move()
     {
 
@@ -42,6 +55,8 @@ class MoveAndChangeController extends Controller
 
     public function editAll ($id_product)
     {
+        $this->authorizeItemEdit($id_product);
+
         $edit = in_product_lists::with(['characteristics' => function ($query) {
             $query->with('characteristic');
         }])
@@ -89,6 +104,8 @@ class MoveAndChangeController extends Controller
 
     public function updateAll(Request $request, $id_product)
     {
+        $this->authorizeItemEdit($id_product);
+
         // Сначала проверим, есть ли у товара уже активные (current_status = 0) характеристики
         $hasActive = in_characteristics_for_product::where('id_product',$id_product)
             ->where('current_status',0)
@@ -197,6 +214,8 @@ class MoveAndChangeController extends Controller
     }
 
     public function editCharacteristic($id_product){
+            $this->authorizeItemEdit($id_product);
+
             $characteristics = DB::table('in_characteristics_for_products')->where('id_product', $id_product)
                 ->leftJoin('in_list_characteristics', 'in_list_characteristics.id_characteristic', '=', 'in_characteristics_for_products.id_characteristic')
                 ->where('current_status',0)
@@ -208,6 +227,8 @@ class MoveAndChangeController extends Controller
 
     public function store(Request $request, $id_product)
     {
+        $this->authorizeItemEdit($id_product);
+
         // 1) Валидация
         $data = $request->validate([
             'id_product'           => 'required|integer|exists:in_product_lists,id_product',
@@ -216,6 +237,7 @@ class MoveAndChangeController extends Controller
             'names'                => 'required|array|min:1',
             'names.*'              => 'required|string|max:255',
         ]);
+        abort_unless((string) $data['id_product'] === (string) $id_product, 422);
 
         DB::beginTransaction();
         try {
@@ -259,9 +281,7 @@ class MoveAndChangeController extends Controller
         // Находим запись по ID
         $item = in_product_lists::where('id_product', $id)->firstOrFail();
 
-        $adminTutorID = [646, 359];
-        // Проверяем, является ли текущий пользователь администратором
-        if (in_array(Auth::user()->TutorID, $adminTutorID)) {
+        if (Auth::user()->can('access.inventory.approve')) {
             // Обновляем значение поля "status"
             $item->verification_status = 2; // Замените 2 на нужное значение для подтвержденного статуса
             $item->save();
@@ -287,9 +307,7 @@ class MoveAndChangeController extends Controller
             'id_name'     => 'required',
         ]);
 
-        $adminTutorID = [646, 359];
-
-        if (in_array(Auth::user()->TutorID, $adminTutorID)) {
+        if (Auth::user()->can('access.inventory.approve')) {
             $item->verification_status = 3;
             $item->save();
 
@@ -409,7 +427,7 @@ class MoveAndChangeController extends Controller
 
     public function story($id_name)
     {
-        $results = DB::table('in_product_lists')
+        $query = DB::table('in_product_lists')
             ->where('id_name', $id_name)
             ->leftJoin('auditories', 'in_product_lists.auditoryID', '=', 'auditories.auditoryID')
             ->leftJoin('tutors AS tutor', 'in_product_lists.TutorID', '=', 'tutor.TutorID')
@@ -425,8 +443,13 @@ class MoveAndChangeController extends Controller
                 DB::raw("CONCAT(redactor.lastname, ' ', redactor.firstname) AS redactor_fullname"),
                 'in_product_lists.updated_at'
             )
-            ->orderBy('updated_at')
-            ->get();
+            ->orderBy('updated_at');
+
+        if (!Auth::user()->can('access.inventory.all')) {
+            $query->where('in_product_lists.TutorID', Auth::user()->TutorID);
+        }
+
+        $results = $query->get();
 
         return view('backend.invertory.redactor.story', compact('results'));
     }
@@ -437,6 +460,13 @@ class MoveAndChangeController extends Controller
 
         if (!$view) {
             return redirect()->back()->with('error', 'Документ не найден.');
+        }
+
+        if (!Auth::user()->can('access.inventory.all')) {
+            abort_unless(
+                in_product_lists::where('inv_number', $view->inv_number)->where('TutorID', Auth::user()->TutorID)->exists(),
+                403
+            );
         }
 
         return view('backend.invertory.redactor.move_document_view', compact('view'));
@@ -476,6 +506,9 @@ class MoveAndChangeController extends Controller
     {
         $request->validate([
             'TutorID' => 'required',
+            'auditoryID' => 'nullable|integer',
+            'id_products' => 'nullable|array',
+            'id_products.*' => 'integer|distinct',
         ]);
 
         $newTutorID = $request->TutorID;
@@ -486,6 +519,7 @@ class MoveAndChangeController extends Controller
         if ($auditoryID) {
             $idProducts = DB::table('in_product_lists')
                 ->where('auditoryID', $auditoryID)
+                ->where('TutorID', $currentTutorID)
                 ->pluck('id_product')
                 ->toArray();
         }
@@ -493,6 +527,12 @@ class MoveAndChangeController extends Controller
         if (empty($idProducts)) {
             return back()->with('error', 'Нет инвентаря для перемещения.');
         }
+
+        $ownedCount = DB::table('in_product_lists')
+            ->whereIn('id_product', $idProducts)
+            ->where('TutorID', $currentTutorID)
+            ->count();
+        abort_unless($ownedCount === count(array_unique($idProducts)), 403);
 
         DB::beginTransaction();
 
