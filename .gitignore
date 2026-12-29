@@ -15,4 +15,3 @@
 /public/storage/*
 .idea/
 /bootstrap/cache/*.php
-/public/storage/*
